@@ -1,0 +1,117 @@
+{
+    "name": "Example2",
+    "use_internal": false,
+    "api_url": "http://127.0.0.1:5001/v1/chat/completions",
+    "api_key": "",
+    "model": "",
+    "temperature": "0",
+    "frequency_penalty": 0,
+    "top_p": 1,
+    "repeat_penalty": "1.15",
+    "presence_penalty": 0,
+    "top_k": 40,
+    "min_p": 0.05,
+    "max_tokens": "25",
+    "steps": [
+        {
+            "name": "grepcharlocation",
+            "variable_name": "templocation",
+            "enabled": false,
+            "order": 1,
+            "filter_enabled": true,
+            "filter_script": "const regex = /([^:]+):\\s*([^:]+?)(?=\\s*[^:]+:|$)/g;\n\nlet match;\nlet out = [];\n\nwhile ((match = regex.exec(text)) !== null) {\n  const key = match[1].trim();\n  const values = match[2]\n    .split(',')\n    .map(v => v.trim())\n    .filter(Boolean);\n\n  out.push(`[${key}]`);\n  out.push(...values.map(v => `- ${v}`));\n  out.push('');\n}\n\nreturn out.join('\\n').trim();",
+            "blocks": [
+                {
+                    "role": "user",
+                    "content": "Current location is on the text:\n\"\"\"\n{{chat_history}}\n\"\"\"",
+                    "order": 4,
+                    "isCode": false,
+                    "history_filter": "char",
+                    "history_filter_name": "",
+                    "history_exclude": "World Narrator, SCENE TRANSITION",
+                    "run_condition_js": "return true;"
+                },
+                {
+                    "role": "system",
+                    "content": "You are an information extraction system. Extract the location where {{char}} is currently located.\n\nReturn ONLY in this format:\n<Location>: <Character>\n\nReturn nothing else.\nNo sentences. No explanations.",
+                    "order": 1,
+                    "isCode": false,
+                    "history_filter": "char",
+                    "history_filter_name": "",
+                    "history_exclude": "World Narrator, SCENE TRANSITION",
+                    "run_condition_js": "return true;"
+                },
+                {
+                    "role": "system",
+                    "content": "Format:\n<Location>: <Character>",
+                    "order": 2,
+                    "isCode": false,
+                    "history_filter": "all",
+                    "history_filter_name": "",
+                    "history_exclude": "World Narrator, SCENE TRANSITION",
+                    "run_condition_js": "return true;"
+                },
+                {
+                    "role": "user",
+                    "content": "Example 1\nKyoto Center: {{char}}\n\nExample 2\nTokyo Station: {{char}}\n\nExample 3\n{{char}}'s house: {{char}}\n\nExample 4\nKyoto's forest: {{char}}\n\nWrong\nLocation: Kyoto Center\n\nWrong\n{{char}}: Kyoto Center\n\nRight\nKyoto Center: {{char}}",
+                    "order": 3,
+                    "isCode": false,
+                    "history_filter": "all",
+                    "history_filter_name": "",
+                    "history_exclude": "World Narrator, SCENE TRANSITION",
+                    "run_condition_js": "return true;"
+                }
+            ],
+            "last_output": "",
+            "advanced_save_enabled": false,
+            "advanced_save_script": "",
+            "history_depth": "1",
+            "pre_filter_enabled": true,
+            "pre_filter_script": "const regex = /<loc>(.*?)<\\/loc>/s;\nconst match = text.match(regex);\nif (match && match[1]) {\n    return match[1].trim();\n}\nreturn '';",
+            "expected_enabled": false,
+            "expected_script": "return text.trim().length > 0;",
+            "correction_enabled": false,
+            "correction_role": "user",
+            "correction_order": 255,
+            "correction_content": "",
+            "max_attempts": 3
+        },
+        {
+            "name": "addtovar",
+            "variable_name": "",
+            "enabled": false,
+            "order": 2,
+            "filter_enabled": false,
+            "filter_script": "return text;",
+            "blocks": [
+                {
+                    "role": "system",
+                    "content": "function parseLocationString(str) {\n    const locationsMap = new Map();\n    if (!str || str.trim() === \"\") {\n        return locationsMap;\n    }\n\n    const blocks = str.trim().split(/\\n\\n(?=\\[)/);\n\n    for (const block of blocks) {\n        const lines = block.split('\\n').map(line => line.trim());\n        if (lines.length === 0) continue;\n\n        const locationMatch = lines[0].match(/^\\[([^\\]]+)\\]/);\n        if (!locationMatch) continue; // Skip if no valid location header\n\n        const locationName = locationMatch[1].trim();\n        const characters = new Set();\n\n        for (let i = 1; i < lines.length; i++) {\n            const charMatch = lines[i].match(/^- ([^\\n]+)/);\n            if (charMatch) {\n                characters.add(charMatch[1].trim());\n            }\n        }\n        if (characters.size > 0) {\n            locationsMap.set(locationName, characters);\n        }\n    }\n    return locationsMap;\n}\n\nfunction serializeLocationsMap(locationsMap) {\n    const blocks = [];\n\n    const sortedLocations = Array.from(locationsMap.keys()).sort();\n\n    for (const location of sortedLocations) {\n        const characters = locationsMap.get(location);\n        if (characters && characters.size > 0) {\n            // Sort characters alphabetically within each location\n            const charList = Array.from(characters).sort().map(char => `- ${char}`).join('\\n');\n            blocks.push(`[${location}]\\n${charList}`);\n        }\n    }\n    return blocks.join('\\n\\n');\n}\n\nlet tempLocationsStr = variables['templocation'] || \"\";\nlet mainLocationsStr = variables['charsLocations'] || \"\";\n\nif (tempLocationsStr.trim() !== \"\") {\n    let mainLocationsMap = parseLocationString(mainLocationsStr);\n    let tempLocationsMap = parseLocationString(tempLocationsStr);\n\n    const charToLatestLocationMap = new Map();\n\n    for (const [location, characters] of mainLocationsMap.entries()) {\n        for (const char of characters) {\n            charToLatestLocationMap.set(char, location);\n        }\n    }\n\n    for (const [location, characters] of tempLocationsMap.entries()) {\n        for (const char of characters) {\n            charToLatestLocationMap.set(char, location);\n        }\n    }\n\n    const finalLocationsMap = new Map();\n    for (const [char, location] of charToLatestLocationMap.entries()) {\n        if (!finalLocationsMap.has(location)) {\n            finalLocationsMap.set(location, new Set());\n        }\n        finalLocationsMap.get(location).add(char);\n    }\n\n    variables['charsLocations'] = serializeLocationsMap(finalLocationsMap);\n    variables['templocation'] = \"\";\n\n    console.log(\"[World Updater] Merged templocation into charsLocations with deduplication and movement.\");\n}\n\nreturn previous_output;",
+                    "order": 128,
+                    "isCode": true,
+                    "history_filter": "all",
+                    "history_filter_name": "",
+                    "history_exclude": "",
+                    "run_condition_js": ""
+                }
+            ],
+            "last_output": "",
+            "advanced_save_enabled": false,
+            "advanced_save_script": "",
+            "history_depth": "1",
+            "pre_filter_enabled": true,
+            "pre_filter_script": "const regex = /<loc>(.*?)<\\/loc>/s;\nconst match = text.match(regex);\nif (match && match[1]) {\n    return match[1].trim();\n}\nreturn '';",
+            "expected_enabled": false,
+            "expected_script": "return text.trim().length > 0;",
+            "correction_enabled": false,
+            "correction_role": "user",
+            "correction_order": 255,
+            "correction_content": "Your last output:\n{{failed_output}}\n\nIs invalid. Please follow the rules and try again.",
+            "max_attempts": 3
+        }
+    ],
+    "notes": "",
+    "run_mode": "manual",
+    "history_format": "mkd",
+    "custom_history_format": "<message>\n    <character>{{name}}</character>\n    <text>{{message}}</text>\n</message>"
+}
