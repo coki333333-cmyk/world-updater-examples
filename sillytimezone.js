@@ -220,7 +220,7 @@ function populateOptionsUI() {
     const d = parseDate(data.start);
     const parts = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds()];
     qa('.wu-stz-start').forEach((el, i) => el.value = parts[i]);
-    q('.wu-stz-skip-list').innerHTML = (Array.isArray(data.skip) ? data.skip : []).map(skipRow).join('');
+    $(q('.wu-stz-skip-list')).html((Array.isArray(data.skip) ? data.skip : []).map(skipRow).join('')); // i accidentaly was using innerhtml
 }
 
 function saveFromOptionsUI() {
