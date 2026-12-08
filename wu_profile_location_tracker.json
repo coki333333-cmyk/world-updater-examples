@@ -1,0 +1,115 @@
+{
+    "name": "location tracker",
+    "run_mode": "manual",
+    "use_internal": false,
+    "history_format": "mkd",
+    "custom_history_format": "{{name}}: {{message}}",
+    "api_url": "http://127.0.0.1:5001/v1/chat/completions",
+    "api_key": "",
+    "model": "",
+    "temperature": 0,
+    "frequency_penalty": 0,
+    "top_p": 1,
+    "repeat_penalty": 1.1,
+    "presence_penalty": 0,
+    "top_k": 40,
+    "min_p": 0.05,
+    "max_tokens": 5000,
+    "tabs": [
+        {
+            "steps": [
+                {
+                    "name": "loc tracker",
+                    "variable_name": "",
+                    "history_depth": 100,
+                    "pre_filter_enabled": false,
+                    "pre_filter_script": "return text;",
+                    "enabled": true,
+                    "order": 128,
+                    "filter_enabled": false,
+                    "advanced_save_enabled": true,
+                    "filter_script": "",
+                    "advanced_save_script": "// 1. Read existing locations from {{rp_locations}} to keep memory\nconst charLocations = new Map(); \nconst existingData = variables.rp_locations || \"\";\n\nlet currentLoc = null;\nfor (const rawLine of existingData.split('\\n')) {\n  const line = rawLine.trim();\n  const locMatch = line.match(/^\\[(.+?)\\]$/);\n  if (locMatch) {\n    currentLoc = locMatch[1].trim();\n  } else if (line.startsWith('- ') && currentLoc) {\n    const charName = line.slice(2).trim();\n    if (charName) {\n      charLocations.set(charName.toLowerCase(), { name: charName, location: currentLoc });\n    }\n  }\n}\n\n// 2. Parse the new AI output: [Name, Name: Location; Name: Location]\nconst bracketMatch = resultText.match(/\\[([\\s\\S]*?)\\]/);\nconst contentToParse = bracketMatch ? bracketMatch[1] : resultText;\n\nconst entries = contentToParse.split(';');\nfor (const entry of entries) {\n  const colonIdx = entry.indexOf(':');\n  if (colonIdx === -1) continue;\n\n  const namesPart = entry.slice(0, colonIdx).trim();\n  const locPart = entry.slice(colonIdx + 1).trim();\n\n  // If undefined or empty, ignore so the character stays where they were\n  if (!locPart || locPart.toLowerCase() === 'undefined') continue;\n\n  const names = namesPart.split(',').map(n => n.trim()).filter(Boolean);\n  for (const name of names) {\n    charLocations.set(name.toLowerCase(), { name: name, location: locPart });\n  }\n}\n\n// 3. Group characters by their location\nconst locationGroups = new Map();\nfor (const { name, location } of charLocations.values()) {\n  const locKey = location.toLowerCase();\n  if (!locationGroups.has(locKey)) {\n    locationGroups.set(locKey, { title: location, chars: [] });\n  }\n  locationGroups.get(locKey).chars.push(name);\n}\n\n// 4. Format into [Location]\\n- Character\nconst outputBlocks = [];\nfor (const group of locationGroups.values()) {\n  const charLines = group.chars.map(c => `- ${c}`).join('\\n');\n  outputBlocks.push(`[${group.title}]\\n${charLines}`);\n}\n\nvariables.rp_locations = outputBlocks.join('\\n\\n');",
+                    "expected_enabled": false,
+                    "expected_script": "",
+                    "correction_enabled": false,
+                    "max_attempts": 1,
+                    "correction_role": "user",
+                    "correction_order": 1,
+                    "correction_content": "",
+                    "blocks": [
+                        {
+                            "role": "system",
+                            "id": "",
+                            "content": "### TASK\nTrack character locations. Output ONLY the bracketed list.\n\n### RULES\n1. A Location must be a physical room, building, or geographical place (e.g., \"Kitchen\", \"Tavern\", \"Garden\").\n2. AVOID using another character's name or relative proximity as a location (e.g., \"next to John\", \"behind Alice\", \"with Mary\" are strictly forbidden).\n3. If a character's location is only described in relation to another person and no physical room/environment is mentioned, set their location to \"undefined\".\n4. If a character is with someone inside a named physical location, use the physical location name, NOT the character's name.\n\n### FORMAT\n[Name, Name: Location; Name: Location]\n\n### EXAMPLES\nText: John entered the tavern, and Rose Mary smiled.\nOutput: [John: Tavern; Rose: undefined]\n\nText: Alice Cherry and Billy Bob are in the kitchen, while Eve sleeps in the bedroom.\nOutput: [Alice, Billy: Kitchen; Eve: Bedroom]\n\nText: Jack and Jill talked about their day.\nOutput: [Jack, Jill: undefined]\n\nText: Mark was standing right behind Sarah, waiting for her to turn around.\nOutput: [Mark, Sarah: undefined]\n\nText: David is in the garage. Sam walked up and stood next to David.\nOutput: [David, Sam: Garage]",
+                            "order": 3,
+                            "isCode": false,
+                            "history_filter": "all",
+                            "history_filter_name": "",
+                            "history_exclude": "",
+                            "run_condition_js": "return true;",
+                            "bg_color": ""
+                        },
+                        {
+                            "role": "user",
+                            "content": "Based in the output\n\"\"\"\n{{chat_history}}\n\"\"\"",
+                            "order": 2,
+                            "isCode": false,
+                            "history_filter": "all",
+                            "history_filter_name": "",
+                            "bg_color": "",
+                            "history_exclude": "",
+                            "run_condition_js": "return true;"
+                        },
+                        {
+                            "role": "assistant",
+                            "content": "### LAST CONTEXT\n{{getvar::rp_locations}}",
+                            "order": 1,
+                            "isCode": false,
+                            "history_filter": "all",
+                            "history_filter_name": "",
+                            "bg_color": "",
+                            "history_exclude": "",
+                            "run_condition_js": "return true;"
+                        }
+                    ],
+                    "last_output": ""
+                },
+                {
+                    "name": "Step 2",
+                    "variable_name": "",
+                    "history_depth": 1,
+                    "pre_filter_enabled": false,
+                    "pre_filter_script": "return text;",
+                    "enabled": false,
+                    "order": 128,
+                    "filter_enabled": false,
+                    "filter_script": "return text;",
+                    "blocks": [
+                        {
+                            "role": "system",
+                            "content": "hello man how are you",
+                            "order": 128,
+                            "isCode": false,
+                            "history_filter": "all",
+                            "history_filter_name": "",
+                            "bg_color": "",
+                            "history_exclude": ""
+                        }
+                    ],
+                    "last_output": ""
+                }
+            ],
+            "name": "1"
+        }
+    ],
+    "notes": "use:\n\n# Character's location\n{{getvar::rp_locations}}\n\n---\n\nor anything else similar ",
+    "custom_tools": [
+        {
+            "name": "location manager",
+            "code": "const TOOL_ID = \"location_manager\";  // alias help = echo solved B)\nconst TOOL_NAME = \"location manager\";\nconst VAR_NAME = \"rp_locations\";\nconst DEF = {\n    newLoc: \"New Place\",\n    newChar: \"New Character\",\n    unnamedLoc: \"Unnamed\",\n    karaList: \"Nothing here but dragons\",\n    karaChar: \"No characters here\",\n    syncInterval: 1000\n};\n\n// 不完全なScript \nconst root = ui_container[0];\nconst q = s => root.querySelector(s);\nconst qa = s => root.querySelectorAll(s);\n\nlet locData = [];\nlet lastRaw = null;\n\nfunction getSTCtx() {\n    return window.SillyTavern?.getContext?.() || context;\n}\n\nfunction HTMLesc(str) {\n    return String(str || '').replace(/[&<>'\"]/g, tag => ({\n        '&': '&amp;', '<': '&lt;', '>': '&gt;', \"'\": '&#39;', '\"': '&quot;'\n    }[tag]));\n}\n\nfunction parseloc(rawText) {\n    const list = [];\n    let current = null;\n\n    for (const rawLine of String(rawText || \"\").split('\\n')) {\n        const line = rawLine.trim();\n        const locMatch = line.match(/^\\[(.+?)\\]$/);\n        if (locMatch) {\n            current = { name: locMatch[1].trim(), chars: [] };\n            list.push(current);\n        } else if (line.startsWith('- ') && current) {\n            const charName = line.slice(2).trim();\n            if (charName) current.chars.push(charName);\n        }\n    }\n    return list;\n}\n\nfunction listloc(list) {\n    return list\n        .flatMap(loc => {\n            const name = loc.name.trim();\n            if (!name) return [];\n            const chars = loc.chars\n                .map(c => c.trim())\n                .filter(Boolean)\n                .map(c => `- ${c}`)\n                .join('\\n');\n            return chars ? `[${name}]\\n${chars}` : `[${name}]`;\n        })\n        .join('\\n\\n');\n}\n\nfunction locsv(reRender = true) {\n    const ctx = getSTCtx();\n    if (!ctx) return;\n    if (!ctx.chatMetadata) ctx.chatMetadata = {};\n    if (!ctx.chatMetadata.variables || typeof ctx.chatMetadata.variables !== 'object') {\n        ctx.chatMetadata.variables = {};\n    }\n\n    const formatted = listloc(locData);\n    lastRaw = formatted;\n    ctx.chatMetadata.variables[VAR_NAME] = formatted;\n\n    if (typeof ctx.saveMetadata === 'function') {\n        ctx.saveMetadata();\n    }\n    if (reRender) {\n        renderList();\n    }\n}\n\nfunction sync4var(force = false) {\n    const currentRaw = getSTCtx()?.chatMetadata?.variables?.[VAR_NAME] || \"\";\n    if (force || currentRaw !== lastRaw) {\n        lastRaw = currentRaw;\n        locData = parseloc(currentRaw);\n        renderList();\n    }\n}\n\nfunction renderList() {\n    const listEl = q('.wu-lm-list');\n    if (!listEl) return;\n\n    if (locData.length === 0) {\n        listEl.innerHTML = `<div class=\"wu-lm-empty\">${DEF.karaList}</div>`;\n        return;\n    }\n\n    listEl.innerHTML = locData.map((loc, lIdx) => {\n        const moveOptions = locData\n            .map((otherLoc, oIdx) => oIdx !== lIdx\n                ? `<option value=\"${oIdx}\">${HTMLesc(otherLoc.name || DEF.unnamedLoc)}</option>`\n                : ''\n            )\n            .join('');\n\n        const charsHtml = loc.chars.map((charName, cIdx) => `\n            <div class=\"wu-lm-char-row\" data-char=\"${cIdx}\">\n                <input type=\"text\" class=\"wu-lm-char-name\" value=\"${HTMLesc(charName)}\" placeholder=\"Char name\">\n                <select class=\"wu-lm-move-char\" title=\"Move character to another place\" ${locData.length < 2 ? 'disabled' : ''}>\n                    <option value=\"\">Move</option>\n                    ${moveOptions}\n                </select>\n                <button type=\"button\" class=\"wu-lm-btn wu-lm-del-char\" title=\"Remove Character\">✕</button>\n            </div>\n        `).join('');\n\n        return `\n            <div class=\"wu-lm-card\" data-loc=\"${lIdx}\">\n                <div class=\"wu-lm-card-head\">\n                    <input type=\"text\" class=\"wu-lm-loc-name\" value=\"${HTMLesc(loc.name)}\" placeholder=\"Name\">\n                    <button type=\"button\" class=\"wu-lm-btn wu-lm-add-char\" title=\"Add Character to this place\">+ Char</button>\n                    <button type=\"button\" class=\"wu-lm-btn wu-lm-del-loc\" title=\"Delete Place\">✕</button>\n                </div>\n                <div class=\"wu-lm-char-list\">\n                    ${charsHtml || `<div class=\"wu-lm-no-chars\">${DEF.karaChar}</div>`}\n                </div>\n            </div>\n        `;\n    }).join('');\n}\n\nfunction renderUI() {\n    const css = `\n        .wu-lm-viewer {\n            background: #181818;\n            color: #ddd;\n            text-align: left !important;\n            padding: 6px 6px 6px 0;\n            font-family: monospace;\n            font-size: 15px;\n            display: flex;\n            flex-direction: column;\n            gap: 6px;\n            width: 100%;\n            min-width: 380px;\n            max-height: 400px;\n            box-sizing: border-box;\n            position: relative;\n            overflow: hidden;\n        }\n        .wu-lm-topbar, .wu-lm-card-head, .wu-lm-char-row {\n            display: flex;\n            gap: 4px;\n            align-items: center;\n        }\n        .wu-lm-topbar {\n            justify-content: flex-end;\n            padding-bottom: 4px;\n        }\n        .wu-lm-list {\n            display: flex;\n            flex-direction: column;\n            gap: 6px;\n            overflow-y: auto;\n        }\n        .wu-lm-card {\n            padding: 4px;\n            display: flex;\n            flex-direction: column;\n            gap: 4px;\n        }\n        .wu-lm-char-list {\n            display: flex;\n            flex-direction: column;\n            gap: 3px;\n        }\n        .wu-lm-viewer input, .wu-lm-viewer select, .wu-lm-btn {\n            background: #111;\n            color: #fff;\n            border: 1px solid #444;\n            border-radius: 0 !important;\n            padding: 2px 6px;\n            margin: 0;\n            font-family: inherit;\n            font-size: inherit;\n            height: 32px;\n            box-sizing: border-box;\n        }\n        .wu-lm-loc-name, .wu-lm-char-name {\n            flex: 1;\n            min-width: 0;\n            text-align: left !important;\n            max-width: 300px !important;\n        }\n        .wu-lm-loc-name { font-weight: bold; }\n        .wu-lm-move-char, .wu-lm-add-char { width: 110px !important; }\n        .wu-lm-btn { background: #222; cursor: pointer; white-space: nowrap; }\n        .wu-lm-del-loc, .wu-lm-del-char { color: #ff5555; }\n        .wu-lm-empty, .wu-lm-no-chars { color: #666; font-size: 14px; }\n        .wu-lm-viewer #c {\n            position: absolute;\n            inset: 0;\n            width: 100%;\n            height: 100%;\n            object-fit: cover;\n            image-rendering: pixelated;\n            image-rendering: crisp-edges;\n            pointer-events: none;\n            z-index: 0;\n        }\n        .wu-lm-topbar, .wu-lm-list {\n            position: relative;\n            z-index: 1;\n        }\n    `;\n    ui_container.html(`\n        <style>${css}</style>\n        <div class=\"wu-lm-viewer\">\n            <canvas id=\"c\" width=\"320\" height=\"200\"></canvas>\n            <div class=\"wu-lm-topbar\">\n                <button type=\"button\" class=\"wu-lm-btn wu-lm-add-loc\">+ Local</button>\n            </div>\n            <div class=\"wu-lm-list\"></div>\n        </div>\n    `);\n\n    sync4var(true);\n\n    if (root.isConnected) {\n        var W=320,H=200,HZ=122;\n        var PAL=[\"#000000\",\"#ffffff\",\"#813338\",\"#75cec8\",\"#8e3c97\",\"#56ac4d\",\"#2e2c9b\",\"#edf171\",\"#8e5029\",\"#553800\",\"#c46c71\",\"#4a4a4a\",\"#7b7b7b\",\"#a9ff9f\",\"#706deb\",\"#b2b2b2\"];\n        var K={black:0,white:1,red:2,cyan:3,purple:4,green:5,blue:6,yellow:7,orange:8,brown:9,lred:10,dgrey:11,grey:12,lgreen:13,lblue:14,lgrey:15};\n        var RGB=PAL.map(function(h){return [1,3,5].map(function(k){return parseInt(h.slice(k,k+2),16)})});\n\n        function hash(x,y,s){var h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(s|0,1442695041);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296}\n        function vnoise(x,y,s){var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);\n          var a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);\n          return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}\n        function fbm(x,y,s){var t=0,a=.5,f=1;for(var i=0;i<4;i++){t+=a*vnoise(x*f,y*f,s+i);f*=2;a*=.5}return t/.9375}\n        function sstep(a,b,x){var t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}\n\n        /* ordered 4x4 Bayer dither with a little jitter so it feels like a rough conversion */\n        var B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];\n        function thr(x,y){return(B4[(y&3)*4+(x&3)]+.5)/16+(hash(x,y,99)-.5)*.08}\n        function dith(a,b,t,x,y){if(t<.03)return a;if(t>.97)return b;return t>thr(x,y)?b:a}\n\n          var px=new Uint8Array(W*H),ox=84.5917,oy=42.587,x,y,i;\n\n          /* 1. sky (strong cyan, slightly deeper at the top, hazy at the horizon) + 2. faint wispy clouds */\n          for(y=0;y<H;y++)for(x=0;x<W;x++){\n            var s=y/H,c;\n            if(s<.42)c=dith(K.cyan,K.lblue,.22*(1-s/.42),x,y);\n            else c=dith(K.cyan,K.white,.55*sstep(.42,.64,s),x,y);\n            var m=sstep(.42,.62,fbm(x*.011+ox,y*.03+oy,11));      /* where clouds may exist */\n            var n=fbm(x*.014+ox+7,y*.085+oy,23);                  /* stretched noise = streaks, not puffs */\n            var d=m*sstep(.5,.74,n)*.62*(1-sstep(.4,.58,s))*sstep(.02,.1,s);\n            px[y*W+x]=dith(c,K.white,d,x,y);\n          }\n\n          /* 3. rainbow: concentric rings around a point past the bottom-right corner, 58% dither = see-through */\n          var rcx=W+10,rcy=156,R=118,bw=5.6,bands=[K.red,K.orange,K.yellow,K.green,K.lblue,K.purple];\n          for(y=0;y<H;y++)for(x=0;x<W;x++){\n            var f=(R-Math.hypot(x+.5-rcx,y+.5-rcy))/bw;\n            if(f>=0&&f<6){i=y*W+x;px[i]=dith(px[i],bands[Math.floor(f)],.58,x,y)}\n          }\n\n          /* 4. grass: distant hill, then the main field with mown stripes and blades */\n          for(x=0;x<W;x++){\n            var yFar=Math.round(111+5*Math.sin(x*.021+ox)+3*Math.sin(x*.057+1));\n            var yMain=Math.round(HZ+6*Math.sin(x*.013+ox*.5+.6)+2.5*Math.sin(x*.04+2));\n            for(y=Math.min(yFar,yMain);y<H;y++){\n              var c2;\n              if(y<yMain){\n                c2=dith(dith(K.green,K.lgreen,.6,x,y),K.cyan,.28,x+1,y);\n              }else{\n                var g=Math.min(1,Math.max(0,(y-112)/(H-112)));\n                var stripe=fbm(((x-W/2)/(.4+g*1.6))*.05+ox,g*9,31)-.5;\n                var tone=g+stripe*.35;\n                if(tone<.3)c2=dith(K.lgreen,K.green,Math.max(0,tone)/.3,x,y);\n                else c2=dith(K.green,K.black,Math.min(.34,(tone-.3)*.5),x,y);\n                var dens=.03+.09*g;\n                if(hash(x,y,5)<dens||(g>.3&&hash(x,y+1,5)<dens*.8))c2=tone<.3?K.green:K.lgreen;\n              }\n              px[y*W+x]=c2;\n            }\n          }\n\n            [[205.8404,57.276,14],[273.8363,149.0135,10],[244.7169,76.14,8],[272.2491,104.1207,7],[194.7869,134.4159,6],[41.6489,91.8354,5],[18.8385,128.9788,4],[70.008,94.3944,3],[293.6161,132.1536,3],[225.6825,76.9515,5]].forEach(function(b){\n            var cx=b[0],cy=b[1],r=b[2];\n            for(var yy=Math.floor(cy-r);yy<=Math.ceil(cy+r);yy++)for(var xx=Math.floor(cx-r);xx<=Math.ceil(cx+r);xx++){\n              if(xx<0||yy<0||xx>=W||yy>=H)continue;\n              var dx=xx+.5-cx,dy=yy+.5-cy,dist=Math.hypot(dx,dy),d=dist/r;\n              if(d>1)continue;\n              var j=yy*W+xx,c=px[j],nd=-(dx+dy)*.7071/(dist||1);\n              if(d>.8){\n                c=dith(c,K.white,.3+.5*Math.pow(Math.abs(nd),1.6),xx,yy);\n              }else{\n                var gl=Math.max(0,(dx+dy)*.7071/r);\n                c=dith(c,K.white,.07+.2*gl,xx,yy);\n                if(gl>.45)c=dith(c,K.lgreen,(gl-.45)*.9,xx+1,yy+1);\n              }\n              if(r>=5){\n                var ex=(dx+.38*r)/(.26*r),ey=(dy+.42*r)/(.15*r);\n                if(ex*ex+ey*ey<1)c=K.white;\n              }else if(Math.hypot(dx+.4*r,dy+.4*r)<.9)c=K.white;\n              px[j]=c;\n            }\n          });\n\n          var ctx=q(\"#c\").getContext(\"2d\"),img=ctx.createImageData(W,H);\n          for(i=0;i<W*H;i++){var rgb=RGB[px[i]];img.data[i*4]=rgb[0];img.data[i*4+1]=rgb[1];img.data[i*4+2]=rgb[2];img.data[i*4+3]=255}\n          ctx.putImageData(img,0,0);\n    }\n}\n\nfunction getIndices(el) {\n    return {\n        lIdx: Number(el.closest('.wu-lm-card')?.dataset.loc),\n        cIdx: Number(el.closest('.wu-lm-char-row')?.dataset.char)\n    };\n}\n\nroot.onclick = function(e) {\n    const hit = s => e.target.closest(s);\n    const { lIdx, cIdx } = getIndices(e.target);\n\n    if (hit('.wu-lm-add-loc')) {\n        locData.push({ name: DEF.newLoc, chars: [] });\n    } else if (hit('.wu-lm-del-loc')) {\n        locData.splice(lIdx, 1);\n    } else if (hit('.wu-lm-add-char')) {\n        locData[lIdx].chars.push(DEF.newChar);\n    } else if (hit('.wu-lm-del-char')) {\n        locData[lIdx].chars.splice(cIdx, 1);\n    } else {\n        return;\n    }\n    locsv(true);\n};\n\nroot.oninput = function(e) {\n    const { lIdx, cIdx } = getIndices(e.target);\n\n    if (e.target.classList.contains('wu-lm-loc-name')) {\n        locData[lIdx].name = e.target.value;\n        // 入力ｆフォーカスを失い込まずにラベルをアップデート\n        qa(`.wu-lm-move-char option[value=\"${lIdx}\"]`).forEach(opt => {\n            opt.textContent = e.target.value || DEF.unnamedLoc;\n        });\n        locsv(false);\n    } else if (e.target.classList.contains('wu-lm-char-name')) {\n        locData[lIdx].chars[cIdx] = e.target.value;\n        locsv(false);\n    }\n};\n\nroot.onchange = function(e) {\n    if (e.target.classList.contains('wu-lm-move-char')) {\n        const targetLocIdx = Number(e.target.value);\n        if (isNaN(targetLocIdx) || e.target.value === \"\") return;\n\n        const { lIdx, cIdx } = getIndices(e.target);\n        const [movedChar] = locData[lIdx].chars.splice(cIdx, 1);\n        locData[targetLocIdx].chars.push(movedChar);\n        locsv(true);\n    }\n};\n\nui_container.css({ border: 'none', 'border-radius': '0', 'box-shadow': 'none', padding: '0' });\n\nrenderUI();\n\nif (typeof tool.registerCleanup === 'function') {\n    const timer = setInterval(() => {\n        if (!root.contains(document.activeElement)) {\n            sync4var(false);\n        }\n    }, DEF.syncInterval);\n    tool.registerCleanup(() => clearInterval(timer));\n}\n\nreturn {\n    id: TOOL_ID,\n    name: TOOL_NAME\n};",
+            "toolId": "location_manager"
+        }
+    ],
+    "universal_blocks": []
+}
