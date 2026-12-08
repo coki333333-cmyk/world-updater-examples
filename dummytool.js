@@ -2,7 +2,7 @@ const canvasTool = {
     id: "wu.og-page-styl",
     name: "Page stylizer",
     version: "0.0.0",
-    author: "kukizincabecadeberin",
+    author: "kukichiyyyyan",
     styles: `
         .wu-cc-card {
             background: #fffaf0 !important;
