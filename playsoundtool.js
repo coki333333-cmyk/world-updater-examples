@@ -2,7 +2,7 @@ const soundTool = {
     id: "wu.sound-engine",
     name: "Sound Player",
     version: "0.0.0",
-    author: "kukizincabecadeberinje",
+    author: "kukichiyyyyan",
     styles: `
         .wu-sp-volume-container { position: relative; cursor: pointer; }
         .wu-sp-volume-popup {
