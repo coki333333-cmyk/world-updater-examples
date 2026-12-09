@@ -1,8 +1,14 @@
+# dummytool
 the dummytool is a tool which u can add new elements in the page
+
+# playsoundtool
 the playsoundtool adds the commands for playing sounds (musics for example)
 
-there are from the extension [world updater](https://github.com/coki333333-cmyk/world-updater), and they mean not to be used alone
+# sillytimezone
+it's a time manager (min is the minified version)
 
-# Silly Timezone
 Credits for the analog clock:
 https://github.com/golu19102003/Analog-Clock-Watch/tree/main
+
+# my rp tools
+is an extension (though just an experiment) for RP stuffs like fight, stamina, those things. but you have to use that [profile](https://github.com/coki333333-cmyk/world-updater-examples/blob/profiles/wu_profile_scriptpowerlevel.json)
