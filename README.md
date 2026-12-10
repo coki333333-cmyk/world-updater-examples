@@ -12,3 +12,7 @@ https://github.com/golu19102003/Analog-Clock-Watch/tree/main
 
 # my rp tools
 is an extension (though just an experiment) for RP stuffs like fight, stamina, those things. but you have to use that [profile](https://github.com/coki333333-cmyk/world-updater-examples/blob/profiles/wu_profile_scriptpowerlevel.json)
+
+# Commodore 64 tool
+credits: https://github.com/jenoksen/c64-emulator/tree/main
+(The original coder of the C64 to js)
