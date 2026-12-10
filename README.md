@@ -16,3 +16,12 @@ is an extension (though just an experiment) for RP stuffs like fight, stamina, t
 # Commodore 64 tool
 credits: https://github.com/jenoksen/c64-emulator/tree/main
 (The original coder of the C64 to js)
+
+to run a game, you must convert the .d64 to base64 and paste inside the variable called "bin_c64_disk"
+
+you have to write /setvar key=bin_c64_disk (disk data)
+
+then you just have to write LOAD "*",8,1 and RUN inside the emulator
+
+
+dont ask me why.
