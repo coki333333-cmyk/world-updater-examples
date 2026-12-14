@@ -33,22 +33,27 @@ function readParts() {
     }
   }
 
-  const lines = Object.values(groups).map(g =>
-    'THERE IS ONLY ' + Object.keys(g.parts).sort((x, y) => x - y).join(', ') + ' OF ' + g.total);
-  if (bad.length) lines.push('BAD: ' + bad.join(', '));
+  const lines = Object.values(groups).map(g => {
+    const have = Object.keys(g.parts).map(Number).sort((x, y) => x - y);
+    const miss = [];
+    for (let i = 1; i <= g.total; i++) if (!(i in g.parts)) miss.push(i);
+    return '\nINSTALLED: ' + (have.join(', ') || '...') + ' \nMISSING: ' + (miss.join(', ') || '...');
+  });
+
   return {
     ok: false,
     msg: lines.length
-      ? 'DISK SIZE IS INCOMPLETE - ' + lines.join('; ')
-      : 'NO DISK FOUND'
+      ? 'INCOMPLETE' + lines.join('\n ')
+      : 'NOT INSTALLED'
   };
 }
 
 const screen = document.createElement('div');
 screen.style.cssText = 'position:relative;width:960px;max-width:100%;aspect-ratio:16/9;max-height:80vh;background:#000;overflow:hidden;';
 const idle = document.createElement('div');
-idle.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;box-sizing:border-box;color:#bbb;text-align:center;';
+idle.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:12px;box-sizing:border-box;color:#bbb;text-align:center;';
 const status = document.createElement('div');
+status.style.whiteSpace = 'pre-line';
 idle.append(status);
 screen.append(idle);
 
