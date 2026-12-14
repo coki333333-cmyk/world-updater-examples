@@ -23,5 +23,6 @@ you have to write /setvar key=bin_c64_disk (disk data)
 
 then you just have to write LOAD "*",8,1 and RUN inside the emulator
 
-
-dont ask me why.
+# Mine
+load the .js files from 1 to 6 before starting the launcher
+(you can optionally delete the "loaders" after installing them)
